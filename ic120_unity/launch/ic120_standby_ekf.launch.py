@@ -52,11 +52,11 @@ def rewrite_nav_params(context, **kwargs):
         
         # bt_navigator
         'bt_navigator.ros__parameters.robot_base_frame': tf_prefix_val+'/base_link',
-        'bt_navigator.ros__parameters.odom_topic': '/'+common_prefix_val+'/odom',
+        'bt_navigator.ros__parameters.odom_topic': '/'+common_prefix_val+'/odom_pose',
         'bt_navigator.ros__parameters.default_nav_through_poses_bt_xml': os.path.join(ic120_navigation_dir, 'params', 'ic120_navigate_through_poses_w_replanning_and_recovery.xml'),
 
         # controller_server
-        'controller_server.ros__parameters.odom_topic': '/'+common_prefix_val+'/odom',
+        'controller_server.ros__parameters.odom_topic': '/'+common_prefix_val+'/odom_pose',
         'controller_server.ros__parameters.base_global_frame': tf_prefix_val+'/odom',
 
         # local costmap
@@ -72,7 +72,7 @@ def rewrite_nav_params(context, **kwargs):
         'behavior_server.ros__parameters.robot_base_frame': tf_prefix_val+'/base_link',
 
         # velocity smoother
-        'velocity_smoother.odom_topic': '/'+common_prefix_val+'/odom',
+        'velocity_smoother.odom_topic': '/'+common_prefix_val+'/odom_pose',
     }
     configured_params=RewrittenYaml(
         source_file=navigation_parameters_sim_yaml_file,
@@ -149,11 +149,12 @@ def generate_nodes(context, *args, **kwargs):
             namespace=common_prefix_val,
             name='odom_broadcaster',
             output="screen",
-            parameters=[{'odom_topic': '/'+common_prefix_val+'/odom'},
+            parameters=[{'odom_topic': '/'+common_prefix_val+'/odom_pose'},
                         {'odom_frame': tf_prefix_val+ "/odom"},
                         {'base_link_frame': tf_prefix_val + "/base_link"}]
         ),
         Node(
+            condition=IfCondition('false'),
             package='ic120_navigation',
             executable='poseStamped2Odometry',
             namespace=common_prefix_val,
@@ -200,8 +201,8 @@ def generate_nodes(context, *args, **kwargs):
             name="ekf_global",
             output="screen",
             remappings=[('odometry/filtered', '/'+common_prefix_val+'/odometry/global'),
-                        ('odom0', '/'+common_prefix_val+'/odom'),
-                        ('odom1','/'+common_prefix_val+"/tracking/ground_truth")],
+                        ('odom0', '/'+common_prefix_val+'/odom_pose'),
+                        ('odom1','/'+common_prefix_val+"/global_pose")],
             parameters=[configured_ekf_params,
                         {'map_frame': "map",
                             'world_frame': "map",
@@ -257,7 +258,7 @@ def generate_nodes(context, *args, **kwargs):
             respawn=use_respawn,
             respawn_delay=2.0,
             parameters=[configured_params],
-            remappings=[('cmd_vel', 'tracks/cmd_vel')]),
+            remappings=[('cmd_vel', 'cmd_vel')]),
         Node(
             package='nav2_bt_navigator',
             executable='bt_navigator',
@@ -287,7 +288,7 @@ def generate_nodes(context, *args, **kwargs):
             respawn_delay=2.0,
             parameters=[configured_params],
             remappings=[('cmd_vel', 'cmd_vel_nav'), 
-                        ('cmd_vel_smoothed', 'tracks/cmd_vel')]),
+                        ('cmd_vel_smoothed', 'cmd_vel')]),
         Node(
             package='nav2_lifecycle_manager',
             executable='lifecycle_manager',
@@ -312,7 +313,7 @@ def generate_nodes(context, *args, **kwargs):
 def generate_launch_description():
     common_prefix = LaunchConfiguration('common_prefix')
     use_rviz = LaunchConfiguration('use_rviz')
-    common_prefix_arg = DeclareLaunchArgument('common_prefix',default_value='ic120')
+    common_prefix_arg = DeclareLaunchArgument('common_prefix',default_value='ic120_0')
     use_rviz_arg = DeclareLaunchArgument('use_rviz', default_value='true')
 
     return LaunchDescription([
