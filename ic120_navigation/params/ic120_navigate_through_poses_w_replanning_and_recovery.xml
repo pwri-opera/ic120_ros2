@@ -5,13 +5,13 @@
 
         <DistanceController distance="2.0"
                             global_frame="map"
-                            robot_base_frame="d37pxi_tf/base_link">
+                            robot_base_frame="__IC120_BASE_FRAME__">
           <RecoveryNode number_of_retries="1" name="ComputePathThroughPoses">
             <ReactiveSequence>
               <RemovePassedGoals input_goals="{goals}"
                                  output_goals="{goals}"
                                  radius="0.7"
-                                 robot_base_frame="d37pxi_tf/base_link"/>
+                                 robot_base_frame="__IC120_BASE_FRAME__"/>
               <ComputePathThroughPoses goals="{goals}"
                                        path="{path}"
                                        planner_id="GridBased"/>
